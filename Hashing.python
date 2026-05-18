@@ -1,0 +1,149 @@
+import csv
+import random
+
+
+class HashTable:
+
+    def __init__(self, size=200):
+        # Ukuran tabel dibuat lebih besar dari 100 untuk mengurangi probabilitas collision
+        self.size = size
+        self.table = [None] * self.size
+
+    def _hash_function(self, key):
+        # Menggunakan metode modulo standar
+        return key % self.size
+
+    def insert(self, key):
+        index = self._hash_function(key)
+        original_index = index
+
+        # Linear Probing: Cari slot kosong atau slot yang datanya sama (update)
+        while self.table[index] is not None:
+            if self.table[index] == key:
+                return False  # Data sudah ada (himpunan tidak boleh duplikat)
+            index = (index + 1) % self.size
+            if index == original_index:
+                print("Hash Table Penuh!")
+                return False
+
+        self.table[index] = key
+        return True
+
+    def search(self, key):
+        index = self._hash_function(key)
+        original_index = index
+
+        # Linear Probing: Cari angka sampai bertemu None atau kembali ke indeks awal
+        while self.table[index] is not None:
+            if self.table[index] == key:
+                return index  # Mengembalikan indeks tempat data ditemukan
+            index = (index + 1) % self.size
+            if index == original_index:
+                break
+        return -1
+
+    def delete(self, key):
+        index = self.search(key)
+        if index != -1:
+            # Menggunakan 'DELETED' placeholder agar rantai linear probing tidak putus
+            self.table[index] = "DELETED"
+            return True
+        return False
+
+
+# ==========================================
+# 1. GENERATE DATA AWAL (100 ANGKA RANDOM UNIK) & SIMPAN KE CSV
+# ==========================================
+def generate_csv_data(filename="data_numerik.csv"):
+    # Mengambil 100 angka acak unik dari rentang 100 hingga 999
+    angka_unik = random.sample(range(100, 1000), 100)
+
+    with open(filename, mode="w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["Angka"])  # Header
+        for angka in angka_unik:
+            writer.writerow([angka])
+    print(f"[INFO] 100 angka acak unik berhasil disimpan ke '{filename}'")
+
+
+# ==========================================
+# 2. SEEDING (LOAD DATA DARI CSV KE HASH TABLE)
+# ==========================================
+def load_data_to_hash_table(hash_table, filename="data_numerik.csv"):
+    try:
+        with open(filename, mode="r") as file:
+            reader = csv.reader(file)
+            next(reader)  # Lewati header
+            for row in reader:
+                hash_table.insert(int(row[0]))
+        print("[INFO] Berhasil memuat 100 data dari CSV ke dalam Hash Table.\n")
+    except FileNotFoundError:
+        print(f"[ERROR] File {filename} tidak ditemukan. Silakan generate ulang.")
+
+
+# ==========================================
+# 3. MENU INTERAKTIF PROGRAM
+# ==========================================
+def main():
+    # Setup awal
+    filename = "data_numerik.csv"
+    generate_csv_data(filename)
+
+    # Inisialisasi Hash Table
+    ht = HashTable(size=250)  # Kapasitas 250 agar load factor aman
+    load_data_to_hash_table(ht, filename)
+
+    while True:
+        print("=== PROGRAM HASH TABLE NUMERIK ===")
+        print("1. Input Data Baru")
+        print("2. Hapus Data")
+        print("3. Cari Data")
+        print("4. Keluar")
+
+        pilihan = input("Pilih menu (1-4): ")
+
+        if pilihan == "1":
+            try:
+                val = int(input("Masukkan angka numerik baru: "))
+                if ht.insert(val):
+                    print(f"-> [SUKSES] Angka {val} berhasil dimasukkan.")
+                else:
+                    print(
+                        f"-> [GAGAL] Angka {val} sudah ada atau tabel penuh."
+                    )
+            except ValueError:
+                print("-> [ERROR] Harap masukkan data berupa angka!")
+
+        elif pilihan == "2":
+            try:
+                val = int(input("Masukkan angka yang ingin dihapus: "))
+                if ht.delete(val):
+                    print(f"-> [SUKSES] Angka {val} berhasil dihapus.")
+                else:
+                    print(f"-> [GAGAL] Angka {val} tidak ditemukan.")
+            except ValueError:
+                print("-> [ERROR] Harap masukkan data berupa angka!")
+
+        elif pilihan == "3":
+            try:
+                val = int(input("Masukkan angka yang dicari: "))
+                idx = ht.search(val)
+                if idx != -1:
+                    print(
+                        f"-> [DITEMUKAN] Angka {val} ada di dalam Hash Table pada indeks {idx}."
+                    )
+                else:
+                    print(f"-> [TIDAK DITEMUKAN] Angka {val} tidak terdaftar.")
+            except ValueError:
+                print("-> [ERROR] Harap masukkan data berupa angka!")
+
+        elif pilihan == "4":
+            print("Terima kasih! Program selesai.")
+            break
+        else:
+            print("-> Pilihan tidak valid. Silakan coba lagi.")
+        print("-" * 40)
+
+
+if __name__ == "__main__":
+    main()
